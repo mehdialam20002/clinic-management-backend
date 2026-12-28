@@ -1,0 +1,1004 @@
+openapi: 3.0.3
+info:
+  title: Clinic Management Backend API
+  version: 1.0.0
+  description: 'Patients and doctors: auth, profiles, appointments, doctor notes, medical reports, email notifications.'
+servers:
+- url: http://localhost:5000
+  description: Local
+tags:
+- name: Health
+- name: Auth
+- name: Doctors
+- name: Patients
+- name: Appointments
+- name: Doctor Notes
+- name: Reports
+paths:
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/Success'
+  /api/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register patient or doctor (doctor requires specialization)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registered; returns user + JWT
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: &id002
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful; returns user + JWT
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/doctors:
+    get:
+      tags:
+      - Doctors
+      summary: Search doctors by specialization (paginated)
+      security: &id003
+      - bearerAuth: []
+      parameters:
+      - name: specialization
+        in: query
+        required: false
+        description: Partial specialization match, e.g. Cardiology
+        schema:
+          type: string
+      - &id004
+        name: page
+        in: query
+        required: false
+        description: Page number (default 1)
+        schema:
+          type: integer
+      - &id005
+        name: limit
+        in: query
+        required: false
+        description: Items per page (default 10, max 100)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/patients/me/profile:
+    get:
+      tags:
+      - Patients
+      summary: 'Patient: view own health profile'
+      security: *id003
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+    put:
+      tags:
+      - Patients
+      summary: 'Patient: update own profile (DOB, blood group, allergies)'
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/patients/{patientId}/profile:
+    get:
+      tags:
+      - Patients
+      summary: 'Doctor: view patient profile ONLY with ACCEPTED/COMPLETED appointment'
+      security: *id003
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/appointments:
+    post:
+      tags:
+      - Appointments
+      summary: 'Patient: request appointment (status always REQUESTED)'
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentCreate'
+      responses:
+        '201':
+          description: Appointment created
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+    get:
+      tags:
+      - Appointments
+      summary: 'List own appointments (patient: theirs; doctor: assigned), filter by status'
+      security: *id003
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: REQUESTED|ACCEPTED|REJECTED|COMPLETED
+        schema:
+          type: string
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/appointments/{id}/accept:
+    patch:
+      tags:
+      - Appointments
+      summary: 'Doctor: accept REQUESTED appointment'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+        '422':
+          description: Unprocessable entity (e.g. no doctor notes)
+          content:
+            application/json:
+              schema: *id002
+  /api/appointments/{id}/reject:
+    patch:
+      tags:
+      - Appointments
+      summary: 'Doctor: reject REQUESTED appointment'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+        '422':
+          description: Unprocessable entity (e.g. no doctor notes)
+          content:
+            application/json:
+              schema: *id002
+  /api/appointments/{id}/complete:
+    patch:
+      tags:
+      - Appointments
+      summary: 'Doctor: complete ACCEPTED appointment (requires at least one doctor note, else 422)'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+        '422':
+          description: Unprocessable entity (e.g. no doctor notes)
+          content:
+            application/json:
+              schema: *id002
+  /api/appointments/{id}/notes:
+    post:
+      tags:
+      - Doctor Notes
+      summary: 'Assigned doctor: add note (appointment ACCEPTED/COMPLETED)'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteCreate'
+      responses:
+        '201':
+          description: Note added
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+    get:
+      tags:
+      - Doctor Notes
+      summary: 'Owning patient or assigned doctor: read notes'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/reports:
+    post:
+      tags:
+      - Reports
+      summary: 'Patient: upload ONE report (PDF/JPG/JPEG/PNG, max 5 MB, title required)'
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - title
+              - report
+              properties:
+                title:
+                  type: string
+                  example: Blood Test Report
+                report:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Report uploaded
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+        '413':
+          description: File too large (>5 MB)
+          content:
+            application/json:
+              schema: *id002
+    get:
+      tags:
+      - Reports
+      summary: 'Patient: list own reports (paginated)'
+      security: *id003
+      parameters:
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+  /api/reports/{id}/download:
+    get:
+      tags:
+      - Reports
+      summary: 'Patient: download own report'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: File download
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+  /api/reports/{id}:
+    delete:
+      tags:
+      - Reports
+      summary: 'Patient: delete own report (DB record + file)'
+      security: *id003
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ''
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Bad request / validation error
+          content:
+            application/json:
+              schema: *id002
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema: *id002
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema: *id002
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: *id002
+        '409':
+          description: Conflict / invalid state transition
+          content:
+            application/json:
+              schema: *id002
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: *id002
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Success:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Success
+        data:
+          type: object
+          nullable: true
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Unauthorized access
+    RegisterRequest:
+      type: object
+      required:
+      - name
+      - email
+      - password
+      - role
+      properties:
+        name:
+          type: string
+          example: Asha Patient
+        email:
+          type: string
+          format: email
+          example: asha@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: password123
+        role:
+          type: string
+          enum:
+          - PATIENT
+          - DOCTOR
+        specialization:
+          type: string
+          example: Cardiology
+          description: Required when role=DOCTOR
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    ProfileUpdate:
+      type: object
+      properties:
+        date_of_birth:
+          type: string
+          format: date
+          example: '1995-04-12'
+        blood_group:
+          type: string
+          enum:
+          - A+
+          - A-
+          - B+
+          - B-
+          - AB+
+          - AB-
+          - O+
+          - O-
+        allergies:
+          type: string
+          example: Penicillin
+    AppointmentCreate:
+      type: object
+      required:
+      - doctor_id
+      - appointment_date
+      - reason
+      properties:
+        doctor_id:
+          type: integer
+          example: 2
+        appointment_date:
+          type: string
+          format: date-time
+          example: '2027-01-10T10:00:00.000Z'
+        reason:
+          type: string
+          example: Chest pain checkup
+    NoteCreate:
+      type: object
+      required:
+      - note
+      properties:
+        note:
+          type: string
+          example: Patient stable. Continue medication.
