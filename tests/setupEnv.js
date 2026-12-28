@@ -1,0 +1,11 @@
+process.env.NODE_ENV = 'test';
+process.env.DB_HOST = process.env.DB_HOST || '127.0.0.1';
+process.env.DB_PORT = process.env.DB_PORT || '3306';
+process.env.DB_USER = process.env.TEST_DB_USER || 'clinic';
+process.env.DB_PASSWORD = process.env.TEST_DB_PASSWORD || 'clinic_pass';
+process.env.DB_NAME = process.env.TEST_DB_NAME || 'clinic_management_test';
+process.env.JWT_SECRET = 'test-secret';
+process.env.JWT_EXPIRES_IN = '1d';
+process.env.MAIL_TRANSPORT = 'json';
+process.env.UPLOAD_DIR = require('path').join(__dirname, '..', 'uploads', 'reports-test');
+process.env.BCRYPT_ROUNDS = '4'; // faster tests; production default is 10
