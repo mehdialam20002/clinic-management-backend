@@ -1,0 +1,13 @@
+const router = require('express').Router();
+const c = require('../controllers/appointmentController');
+const { authenticate, authorize } = require('../middlewares/auth');
+const validate = require('../middlewares/validate');
+const { appointmentCreateSchema, appointmentListSchema, noteSchema, idParamSchema } = require('../validators/schemas');
+router.post('/', authenticate, authorize('PATIENT'), validate(appointmentCreateSchema), c.create);
+router.get('/', authenticate, validate(appointmentListSchema, 'query'), c.list);
+router.patch('/:id/accept', authenticate, authorize('DOCTOR'), validate(idParamSchema, 'params'), c.accept);
+router.patch('/:id/reject', authenticate, authorize('DOCTOR'), validate(idParamSchema, 'params'), c.reject);
+router.patch('/:id/complete', authenticate, authorize('DOCTOR'), validate(idParamSchema, 'params'), c.complete);
+router.post('/:id/notes', authenticate, authorize('DOCTOR'), validate(idParamSchema, 'params'), validate(noteSchema), c.addNote);
+router.get('/:id/notes', authenticate, validate(idParamSchema, 'params'), c.listNotes);
+module.exports = router;

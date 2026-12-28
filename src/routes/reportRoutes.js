@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const c = require('../controllers/reportController');
+const { authenticate, authorize } = require('../middlewares/auth');
+const validate = require('../middlewares/validate');
+const upload = require('../middlewares/upload');
+const { idParamSchema } = require('../validators/schemas');
+router.post('/', authenticate, authorize('PATIENT'), upload.single('report'), c.upload);
+router.get('/', authenticate, authorize('PATIENT'), c.list);
+router.get('/:id/download', authenticate, authorize('PATIENT'), validate(idParamSchema, 'params'), c.download);
+router.delete('/:id', authenticate, authorize('PATIENT'), validate(idParamSchema, 'params'), c.remove);
+module.exports = router;
